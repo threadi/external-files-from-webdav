@@ -43,6 +43,15 @@ def handle(connection, context, target_port):
     except (OSError, ssl.SSLError):
         pass
     finally:
+        # end the TLS connection properly with "close_notify": the built-in web server of PHP sends no
+        # "Content-Length" and ends the response by closing the connection. Without "close_notify" newer
+        # versions of OpenSSL/curl report "unexpected eof while reading" and discard the response.
+        try:
+            # do not wait endlessly for the answer of the client to "close_notify".
+            client.settimeout(5)
+            client.unwrap()
+        except (OSError, ValueError, ssl.SSLError):
+            pass
         client.close()
         server.close()
 
